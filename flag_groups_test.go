@@ -193,3 +193,44 @@ func TestValidateFlagGroups(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateFlagGroupsShadowedPersistentFlag(t *testing.T) {
+	newTree := func() (*Command, *Command) {
+		root := &Command{Use: "root", Run: func(cmd *Command, args []string) {}}
+		root.PersistentFlags().String("foo", "", "")
+		root.PersistentFlags().String("bar", "", "")
+		sub := &Command{Use: "sub", Run: func(cmd *Command, args []string) {}}
+		sub.Flags().String("foo", "", "shadowed local flag")
+		root.AddCommand(sub)
+		return root, sub
+	}
+
+	t.Run("one-required satisfied by shadowed flag", func(t *testing.T) {
+		root, _ := newTree()
+		root.MarkFlagsOneRequired("foo", "bar")
+		root.SetArgs([]string{"sub", "--foo=val"})
+		if err := root.Execute(); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
+	t.Run("required-together satisfied when shadowed flag and sibling are both set", func(t *testing.T) {
+		root, _ := newTree()
+		root.MarkFlagsRequiredTogether("foo", "bar")
+		root.SetArgs([]string{"sub", "--foo=val", "--bar=val"})
+		if err := root.Execute(); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+	})
+
+	t.Run("mutually-exclusive detects conflict with shadowed flag", func(t *testing.T) {
+		root, _ := newTree()
+		root.MarkFlagsMutuallyExclusive("foo", "bar")
+		root.SetArgs([]string{"sub", "--foo=val", "--bar=val"})
+		err := root.Execute()
+		want := "if any flags in the group [foo bar] are set none of the others can be; [bar foo] were all set"
+		if err == nil || err.Error() != want {
+			t.Fatalf("got err %v, want %q", err, want)
+		}
+	})
+}

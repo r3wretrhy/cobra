@@ -132,7 +132,7 @@ func processFlagForGroupAnnotation(flags *flag.FlagSet, pflag *flag.Flag, annota
 
 				groupStatus[group] = make(map[string]bool, len(flagnames))
 				for _, name := range flagnames {
-					groupStatus[group][name] = false
+					groupStatus[group][name] = flags.Lookup(name).Changed
 				}
 			}
 
