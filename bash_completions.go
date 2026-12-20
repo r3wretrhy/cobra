@@ -597,7 +597,8 @@ func writeRequiredFlag(buf io.StringWriter, cmd *Command) {
 		if nonCompletableFlag(flag) {
 			return
 		}
-		if _, ok := flag.Annotations[BashCompOneRequiredFlag]; ok {
+		if requiredAnnotation, ok := flag.Annotations[BashCompOneRequiredFlag]; ok &&
+			len(requiredAnnotation) > 0 && requiredAnnotation[0] == "true" {
 			format := "    must_have_one_flag+=(\"--%s"
 			if flag.Value.Type() != "bool" {
 				format += "="

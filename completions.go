@@ -633,7 +633,8 @@ func completeRequireFlags(finalCmd *Command, toComplete string) []Completion {
 	var completions []Completion
 
 	doCompleteRequiredFlags := func(flag *pflag.Flag) {
-		if _, present := flag.Annotations[BashCompOneRequiredFlag]; present {
+		if requiredAnnotation, present := flag.Annotations[BashCompOneRequiredFlag]; present &&
+			len(requiredAnnotation) > 0 && requiredAnnotation[0] == "true" {
 			if !flag.Changed {
 				// If the flag is not already present, we suggest it as a completion
 				completions = append(completions, getFlagNameCompletions(flag, toComplete)...)
