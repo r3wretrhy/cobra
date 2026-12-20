@@ -701,7 +701,9 @@ Loop:
 				args = args[1:]
 				continue
 			}
-		case s != "" && !strings.HasPrefix(s, "-"):
+		case s != "" && !isFlagArg(s):
+			// Keep a lone "-" here. It is a positional (usually stdin), not a
+			// flag, so it must stop subcommand discovery like any other word.
 			commands = append(commands, s)
 		}
 	}
@@ -733,8 +735,10 @@ Loop:
 			// over the next arg, because that is the value of this flag.
 			pos++
 			continue
-		case !strings.HasPrefix(s, "-"):
-			// This is not a flag or a flag value. Check to see if it matches what we're looking for, and if so,
+		case !isFlagArg(s):
+			// This is not a flag or a flag value. A lone "-" lands here too, so a
+			// command whose name or alias is "-" can still be removed.
+			// Check to see if it matches what we're looking for, and if so,
 			// return the args, excluding the one at this position.
 			if s == x {
 				ret := make([]string, 0, len(args)-1)
